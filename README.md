@@ -99,6 +99,9 @@ python claude_health_check_cli.py --once
 ```
 **Use case:** Test that Claude Code is working and accessible
 
+By default, checks run with normal Claude Code permissions.  
+Use `--unsafe` only if you explicitly want `--dangerously-skip-permissions`.
+
 #### Start with Default Schedule  
 ```bash
 python claude_health_check_cli.py
@@ -222,6 +225,7 @@ The script includes several optimizations for low-power devices:
 | `--unix-timestamp=X` | Start at specific time | `--unix-timestamp=1755316870` |
 | `--daily-reset=HH:MM` | Daily reset at time | `--daily-reset=08:00` |
 | `--resume` | Resume from last run | `python claude_health_check_cli.py --resume` |
+| `--unsafe` | Use `--dangerously-skip-permissions` | `python claude_health_check_cli.py --unsafe` |
 | (no args) | Default schedule | Starts at 4:01:10 PM |
 
 ### Combining Commands

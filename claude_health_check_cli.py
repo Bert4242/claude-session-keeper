@@ -13,10 +13,11 @@ from datetime import datetime, timezone, timedelta
 import pytz
 
 class ClaudeCodeHealthCheck:
-    def __init__(self, webhook_url=None, daily_reset_time=None):
+    def __init__(self, webhook_url=None, daily_reset_time=None, unsafe_mode=False):
         self.webhook_url = webhook_url
         self.failure_count = 0
         self.daily_reset_time = daily_reset_time  # Format: "HH:MM" in local time
+        self.unsafe_mode = unsafe_mode
         
         # Setup logging
         logging.basicConfig(
@@ -59,7 +60,11 @@ class ClaudeCodeHealthCheck:
         """Run a simple Claude Code CLI command"""
         try:
             # Use Claude Code CLI to send a simple message
-            self.logger.info("Executing: npx claude --dangerously-skip-permissions Hi")
+            command = ["npx", "claude"]
+            if self.unsafe_mode:
+                command.append("--dangerously-skip-permissions")
+            command.append(message)
+            self.logger.info(f"Executing: {' '.join(command)}")
             
             # RAM optimizations for Pi 3B
             import os
@@ -75,8 +80,8 @@ class ClaudeCodeHealthCheck:
             self.logger.info(f"RAM optimization: Node.js limited to 256MB")
             
             process = subprocess.Popen(
-                'npx claude --dangerously-skip-permissions Hi',
-                shell=True,
+                command,
+                shell=False,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
@@ -440,15 +445,18 @@ if __name__ == "__main__":
     
     # Parse daily reset time from args if provided
     daily_reset_time = None
+    unsafe_mode = False
     for arg in sys.argv:
         if arg.startswith("--daily-reset="):
             daily_reset_time = arg.split("=")[1]
-            break
+        elif arg == "--unsafe":
+            unsafe_mode = True
     
     # Initialize health checker
     health_checker = ClaudeCodeHealthCheck(
         webhook_url=config.get('webhook_url'),
-        daily_reset_time=daily_reset_time
+        daily_reset_time=daily_reset_time,
+        unsafe_mode=unsafe_mode
     )
     
     # Check command line arguments
@@ -516,6 +524,7 @@ if __name__ == "__main__":
             print("  python claude_health_check_cli.py --resume           # Resume from last run")
             print("  python claude_health_check_cli.py --unix-timestamp=<timestamp>  # Start first run at exact time")
             print("  python claude_health_check_cli.py --daily-reset=HH:MM # Add daily reset at specific time")
+            print("  python claude_health_check_cli.py --unsafe           # Use --dangerously-skip-permissions")
             print("  python claude_health_check_cli.py --unix-timestamp=<timestamp> --daily-reset=09:00  # Combined")
     else:
         print("Starting 24/7 Claude Code health check scheduler...")
