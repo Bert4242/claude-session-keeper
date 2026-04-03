@@ -319,7 +319,7 @@ Time: {datetime.now()}
                     
                     if now > today_reset:
                         # Reset already happened today, show remaining checks
-                        self.logger.info(f"Today's daily reset (08:00) already completed")
+                        self.logger.info(f"Today's daily reset ({self.daily_reset_time}) already completed")
                         remaining_checks = []
                         check_time = today_reset
                         while check_time.date() == current_date:
@@ -333,7 +333,14 @@ Time: {datetime.now()}
                             self.logger.info("No more checks today")
                     else:
                         # Reset coming today
-                        self.logger.info(f"Today's schedule: 08:00 (reset), 13:00, 18:00, 23:00")
+                        schedule_times = [today_reset.strftime('%H:%M')]
+                        check_time = today_reset
+                        while True:
+                            check_time += timedelta(hours=5)
+                            if check_time.date() != current_date:
+                                break
+                            schedule_times.append(check_time.strftime('%H:%M'))
+                        self.logger.info(f"Today's schedule: {', '.join(schedule_times)} (reset starts cycle)")
                 else:
                     self.logger.info("Today's schedule: 5-hour intervals continuing from previous cycle")
                 
